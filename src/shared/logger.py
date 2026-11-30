@@ -16,6 +16,7 @@ Features:
 
 import datetime
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import sys
 import threading
@@ -32,6 +33,8 @@ class BaseLogger:
     DEFAULT_LOG_DIR: str = "/app/logs"
     FILE_PERMISSIONS: int = 0o600
     DIR_PERMISSIONS: int = 0o700
+    MAX_BYTES: int = 10 * 1024 * 1024  # 10 MB per log segment
+    BACKUP_COUNT: int = 5              # Keep up to 5 rotated segments
 
     def __init__(self, log_path: Optional[str] = None) -> None:
         self._lock = threading.Lock()
@@ -75,10 +78,15 @@ class BaseLogger:
 
             abs_log_path = os.path.abspath(self._log_path)
             for h in list(self._logger.handlers):
-                if isinstance(h, logging.FileHandler) and getattr(h, "baseFilename", None) == abs_log_path:
+                if isinstance(h, (logging.FileHandler, RotatingFileHandler)) and getattr(h, "baseFilename", None) == abs_log_path:
                     self._logger.removeHandler(h)
 
-            handler = logging.FileHandler(self._log_path, encoding="utf-8")
+            handler = RotatingFileHandler(
+                self._log_path,
+                maxBytes=self.MAX_BYTES,
+                backupCount=self.BACKUP_COUNT,
+                encoding="utf-8",
+            )
             formatter = logging.Formatter(
                 "%(asctime)s [%(levelname)s] [container:%(name)s] %(message)s",
                 datefmt="%Y-%m-%dT%H:%M:%S%z",
@@ -87,9 +95,9 @@ class BaseLogger:
             handler.setLevel(logging.INFO)
             self._logger.addHandler(handler)
             self._file_handler = handler
-        except (OSError, PermissionError):
+        except (OSError, PermissionError) as err:
             # Fall back silently if volume/directory is not configured or unwritable outside container
-            pass
+            sys.stderr.write(f"Logger file setup warning for {self._log_path}: {err}\n")
 
     @property
     def log_path(self) -> Optional[str]:
