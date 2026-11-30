@@ -44,8 +44,9 @@ class BaseLoggerTest(unittest.TestCase):
 
         self.assertTrue(os.path.exists(self.log_path))
         mode = stat.S_IMODE(os.stat(self.log_path).st_mode)
-        # 0o600 permissions: readable and writable by owner only
-        self.assertEqual(mode & 0o777, 0o600)
+        # 0o600 permissions: readable and writable by owner only (POSIX)
+        if os.name != "nt":
+            self.assertEqual(mode & 0o777, 0o600)
 
     def test_caller_identity_resolution(self):
         app = Flask("test-identity")

@@ -1,6 +1,6 @@
 import logging
 
-from flask import Blueprint, jsonify, request, g
+from flask import Blueprint, current_app, jsonify, request, g
 from app.auth import BackendAuth, BootstrapConsumedError
 from app.services import (
     MAX_DEVICES_PER_USER,
@@ -110,20 +110,26 @@ def create_api_blueprint(auth: BackendAuth) -> Blueprint:
             username = V.username(data.get("username"))
             password = V.current_password(data.get("password"), "password")
         except InvalidInput:
-            return jsonify({"error": "Invalid username or password."}), 401
+             return jsonify({"error": "Invalid username or password."}), 401
 
+        app_logger = current_app.extensions.get("logger")
         try:
             is_peer = bool(g.get("container_peer"))
             result = auth.login(
                 username, password, request.remote_addr or "unknown", is_trusted_peer=is_peer
             )
         except LoginThrottled as exc:
-            logger.warning("Login throttled")
+            if app_logger:
+                app_logger.security(f"Login throttled for account '{username}'")
+            else:
+                logger.warning("Login throttled")
             response = jsonify({"error": "Too many failed attempts. Try again later."})
             response.headers["Retry-After"] = str(exc.retry_after)
             return response, 429
 
         if result is None:
+            if app_logger:
+                app_logger.security(f"Failed login attempt for account '{username}'")
             return jsonify({"error": "Invalid username or password."}), 401
 
         refresh_token, access_token, role, must_change = result
@@ -289,7 +295,11 @@ def create_api_blueprint(auth: BackendAuth) -> Blueprint:
                 token, new, request.remote_addr or "unknown", is_trusted_peer=is_peer
             )
         except LoginThrottled as exc:
-            logger.warning("Password reset throttled")
+            app_logger = current_app.extensions.get("logger")
+            if app_logger:
+                app_logger.security("Password reset throttled")
+            else:
+                logger.warning("Password reset throttled")
             response = jsonify({"error": "Too many failed attempts. Try again later."})
             response.headers["Retry-After"] = str(exc.retry_after)
             return response, 429
@@ -339,7 +349,11 @@ def create_api_blueprint(auth: BackendAuth) -> Blueprint:
                 g.current_user["sub"], current, new, request.remote_addr or "unknown", is_trusted_peer=is_peer
             )
         except LoginThrottled as exc:
-            logger.warning("Password change throttled")
+            app_logger = current_app.extensions.get("logger")
+            if app_logger:
+                app_logger.security("Password change throttled")
+            else:
+                logger.warning("Password change throttled")
             response = jsonify({"error": "Too many failed attempts. Try again later."})
             response.headers["Retry-After"] = str(exc.retry_after)
             return response, 429
