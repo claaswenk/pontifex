@@ -144,15 +144,11 @@ Defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Every gate be
 | `sast` | Bandit, severity MEDIUM or higher |
 | `dependency-audit` | `pip-audit`, any known vulnerability |
 | `build` | Per service (backend, frontend, database): Podman build, SBOM (CycloneDX), Trivy HIGH/CRITICAL, non-root check, smoke test without a mounted certificate (as in a real deployment), healthcheck. Not run for version tags |
-| `dast` | OWASP ZAP baseline against the backend. Manual run or `test/dast-**` branches only |
 | `publish` | Only on `main`, after `build` passes: pushes the tested images to GHCR as `sha-<commit>` and `latest`, without rebuilding |
 | `promote` | Only for `v*` tags: checks the format (`v1.2.3`) and that the commit is on `main`, then adds the version tag to the `sha-<commit>` image that `main` already published. Nothing is rebuilt, so the version has the same digest as that image |
 | `release` | Only for `v*` tags, after `promote`: creates the GitHub Release with generated notes and the image digests. The only job with write access to repository contents |
 
-Reports are uploaded as workflow artifacts: `sast-report`, `dependency-audit-report`, `sbom-<service>`, `container-image-<service>` and `dast-report`.
-
-> [!WARNING]
-> Put deliberately insecure code for DAST positive tests only on `test/dast-**` branches. It must never reach `main`.
+Reports are uploaded as workflow artifacts: `sast-report`, `dependency-audit-report`, `sbom-<service>` and `container-image-<service>`.
 
 Published images (tags: `sha-<commit>`, `v*` on version tags, `latest` on `main`):
 

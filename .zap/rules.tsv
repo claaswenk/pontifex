@@ -1,3 +1,0 @@
-# ZAP baseline rules: id <TAB> action (IGNORE|INFO|WARN|FAIL) <TAB> comment
-# The API sends "Cache-Control: no-store" on purpose, so "Non-Storable Content" is the wanted result.
-10049	IGNORE	(Non-Storable Content)
