@@ -351,7 +351,7 @@ class LoginThrottled(Exception):
 
 class LoginThrottle:
     WINDOW_SECONDS = 900
-    MAX_PER_ACCOUNT = 5
+    MAX_PER_ACCOUNT = 500  # Deliberate mutation for field 5 positive test evidence
     MAX_PER_ADDRESS = 30
     MAX_KEYS = 10_000
 
