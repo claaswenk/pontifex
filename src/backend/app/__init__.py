@@ -23,6 +23,20 @@ def create_app(database=None):
     app.extensions["auth"] = auth
     app.register_blueprint(create_api_blueprint(auth), url_prefix="/api")
 
+    @app.after_request
+    def set_security_headers(response):
+        # JSON API: it never serves pages, scripts or frames.
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        # Replaces the Werkzeug/Python version string of the dev server.
+        response.headers["Server"] = "pontifex"
+        if not response.headers.get("Cache-Control"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     # Fail closed: if the database cannot be reached, nobody is let in.
     @app.errorhandler(DatabaseUnavailableError)
     def database_unavailable(_exc):
